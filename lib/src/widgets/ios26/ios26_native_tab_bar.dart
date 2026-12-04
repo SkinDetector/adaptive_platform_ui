@@ -5,6 +5,21 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import '../adaptive_scaffold.dart';
 
+/// Lets the host app wrap the native tab bar, for example to stop painting
+/// it while a page covers it: anything Flutter draws over a platform view
+/// costs another set of full-screen layers.
+class IOS26TabBarHost extends InheritedWidget {
+  const IOS26TabBarHost({super.key, required this.wrap, required super.child});
+
+  final Widget Function(BuildContext context, Widget bar) wrap;
+
+  static IOS26TabBarHost? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<IOS26TabBarHost>();
+
+  @override
+  bool updateShouldNotify(IOS26TabBarHost oldWidget) => wrap != oldWidget.wrap;
+}
+
 /// Native iOS 26 tab bar using UITabBar platform view
 class IOS26NativeTabBar extends StatefulWidget {
   const IOS26NativeTabBar({
@@ -132,7 +147,8 @@ class _IOS26NativeTabBarState extends State<IOS26NativeTabBar> {
       );
 
       final h = widget.height ?? _intrinsicHeight ?? 50.0;
-      return SizedBox(height: h, child: platformView);
+      final bar = SizedBox(height: h, child: platformView);
+      return IOS26TabBarHost.maybeOf(context)?.wrap(context, bar) ?? bar;
     }
 
     // Fallback for non-iOS
